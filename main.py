@@ -11,7 +11,7 @@ def _tables(W):
         order=sorted(range(1<<W), key=pop.__getitem__)
         t=(eff,pop,order); _TABLES[W]=t
     return t
-def solve(b,H,W):
+def _solve_chase(b,H,W):
     if W>H:
         b=[[b[y][x] for y in range(H)] for x in range(W)];H,W=W,H
     rows=[]
@@ -50,6 +50,63 @@ def solve(b,H,W):
                 break
             prev2, prev1=prev1, state
     return -1 if best is None else best
+def _solve_gauss(b,H,W):
+    n=H*W
+    # Equation per cell: parity of presses on its cross == board bit.
+    # Variable index: r*W+c. Gauss-Jordan over GF(2) with Python int masks.
+    rows=[]
+    for r in range(H):
+        for c in range(W):
+            m=1<<(r*W+c)
+            if r>0: m|=1<<((r-1)*W+c)
+            if r+1<H: m|=1<<((r+1)*W+c)
+            if c>0: m|=1<<(r*W+c-1)
+            if c+1<W: m|=1<<(r*W+c+1)
+            rows.append([m, b[r][c]])
+    pivots={}  # col -> row index in `rows` (after elimination, rows are in pivot order)
+    r=0
+    for col in range(n):
+        # find a row >= r with bit col set
+        sel=-1
+        for i in range(r, len(rows)):
+            if (rows[i][0]>>col)&1: sel=i; break
+        if sel<0: continue
+        rows[r], rows[sel]=rows[sel], rows[r]
+        pivots[col]=r
+        for i in range(len(rows)):
+            if i!=r and ((rows[i][0]>>col)&1):
+                rows[i][0]^=rows[r][0]; rows[i][1]^=rows[r][1]
+        r+=1
+        if r==len(rows): break
+    for mask, rhs in rows:
+        if mask==0 and rhs: return -1
+    free=[c for c in range(n) if c not in pivots]
+    # Particular solution: free vars = 0, pivot var = row rhs.
+    part=0
+    for col, ri in pivots.items():
+        if rows[ri][1]: part|=1<<col
+    best=part.bit_count()
+    if not free: return best
+    # Basis vector per free var: f=1, pivot vars = row mask bit for f.
+    basis=[]
+    for f in free:
+        vec=1<<f
+        for col, ri in pivots.items():
+            if (rows[ri][0]>>f)&1: vec|=1<<col
+        basis.append(vec)
+    # Enumerate nullspace combos (2^len(free)); d is small for these boards.
+    for combo in range(1, 1<<len(basis)):
+        v=part; k=0; cc=combo
+        while cc:
+            if cc&1: v^=basis[k]
+            k+=1; cc>>=1
+        pc=v.bit_count()
+        if pc<best: best=pc
+    return best
+def solve(b,H,W):
+    if min(H,W) > 9:
+        return _solve_gauss(b,H,W)
+    return _solve_chase(b,H,W)
 os.makedirs(O,exist_ok=True)
 for f in sorted(os.listdir(I)):
     if not f.endswith('.in'):continue
