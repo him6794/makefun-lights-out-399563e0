@@ -66,16 +66,18 @@ def _solve_gauss(b,H,W):
     pivots={}  # col -> row index in `rows` (after elimination, rows are in pivot order)
     r=0
     for col in range(n):
+        cb=1<<col
         # find a row >= r with bit col set
         sel=-1
         for i in range(r, len(rows)):
-            if (rows[i][0]>>col)&1: sel=i; break
+            if rows[i][0]&cb: sel=i; break
         if sel<0: continue
         rows[r], rows[sel]=rows[sel], rows[r]
         pivots[col]=r
+        prow=rows[r]
         for i in range(len(rows)):
-            if i!=r and ((rows[i][0]>>col)&1):
-                rows[i][0]^=rows[r][0]; rows[i][1]^=rows[r][1]
+            if i!=r and (rows[i][0]&cb):
+                rows[i][0]^=prow[0]; rows[i][1]^=prow[1]
         r+=1
         if r==len(rows): break
     for mask, rhs in rows:
@@ -92,7 +94,7 @@ def _solve_gauss(b,H,W):
     for f in free:
         vec=1<<f
         for col, ri in pivots.items():
-            if (rows[ri][0]>>f)&1: vec|=1<<col
+            if rows[ri][0]&(1<<f): vec|=1<<col
         basis.append(vec)
     # Enumerate nullspace combos (2^len(free)); d is small for these boards.
     for combo in range(1, 1<<len(basis)):
