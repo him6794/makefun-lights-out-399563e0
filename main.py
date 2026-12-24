@@ -63,7 +63,7 @@ def _solve_gauss(b,H,W):
             if c>0: m|=1<<(r*W+c-1)
             if c+1<W: m|=1<<(r*W+c+1)
             masks.append(m); rhs.append(b[r][c])
-    pivots={}  # col -> row index (after elimination, rows are in pivot order)
+    pivots={}  # col -> row index (rows are in pivot order, pivot cols increasing)
     nm=len(masks)
     r=0
     for col in range(n):
@@ -72,34 +72,41 @@ def _solve_gauss(b,H,W):
         for i in range(r, len(masks)):
             if masks[i]&cb: sel=i; break
         if sel<0: continue
-        masks[r], masks[sel]=masks[sel], masks[r]
-        rhs[r], rhs[sel]=rhs[sel], rhs[r]
+        if sel!=r:
+            masks[r], masks[sel]=masks[sel], masks[r]
+            rhs[r], rhs[sel]=rhs[sel], rhs[r]
         pivots[col]=r
         prow=masks[r]; prhs=rhs[r]
-        for i in range(nm):
-            if i!=r and (masks[i]&cb):
+        for i in range(r+1, len(masks)):
+            if masks[i]&cb:
                 masks[i]^=prow; rhs[i]^=prhs
         r+=1
         if r==nm: break
     for m, v in zip(masks, rhs):
         if m==0 and v: return -1
     free=[c for c in range(n) if c not in pivots]
+    # Particular solution with free vars = 0, back-substitute in reverse pivot order.
     part=0
-    for col, ri in pivots.items():
-        if rhs[ri]: part|=1<<col
+    for col in sorted(pivots, reverse=True):
+        ri=pivots[col]
+        if rhs[ri] ^ ((masks[ri] & part).bit_count() & 1):
+            part|=1<<col
     best=part.bit_count()
     if not free: return best
     basis=[]
     for f in free:
         vec=1<<f; fb=1<<f
-        for col, ri in pivots.items():
-            if masks[ri]&fb: vec|=1<<col
+        for col in sorted(pivots, reverse=True):
+            ri=pivots[col]
+            if (1 if masks[ri]&fb else 0) ^ (((masks[ri] & vec) & ~fb).bit_count() & 1):
+                vec|=1<<col
         basis.append(vec)
-    for combo in range(1, 1<<len(basis)):
-        v=part; k=0; cc=combo
-        while cc:
-            if cc&1: v^=basis[k]
-            k+=1; cc>>=1
+    k=len(basis)
+    vals=[part]*(1<<k)
+    for combo in range(1, 1<<k):
+        lsb=combo & -combo
+        v=vals[combo ^ lsb] ^ basis[lsb.bit_length()-1]
+        vals[combo]=v
         pc=v.bit_count()
         if pc<best: best=pc
     return best
