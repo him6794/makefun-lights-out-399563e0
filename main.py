@@ -1,6 +1,16 @@
 import os,sys
 I=os.getenv('MAKEFUN_INPUT_DIR') or os.getenv('INPUT_DIR') or '/input'
 O=os.getenv('MAKEFUN_OUTPUT_DIR') or os.getenv('OUTPUT_DIR') or '/output'
+_TABLES={}
+def _tables(W):
+    t=_TABLES.get(W)
+    if t is None:
+        full=(1<<W)-1
+        eff=[(m^(m<<1)^(m>>1))&full for m in range(1<<W)]
+        pop=[m.bit_count() for m in range(1<<W)]
+        order=sorted(range(1<<W), key=pop.__getitem__)
+        t=(eff,pop,order); _TABLES[W]=t
+    return t
 def solve(b,H,W):
     if W>H:
         b=[[b[y][x] for y in range(H)] for x in range(W)];H,W=W,H
@@ -10,12 +20,9 @@ def solve(b,H,W):
         for j,v in enumerate(r):
             if v:m|=1<<j
         rows.append(m)
-    full=(1<<W)-1
-    # Precompute row-toggle effect and popcount for every first-row mask.
-    eff=[(m^(m<<1)^(m>>1))&full for m in range(1<<W)]
-    pop=[m.bit_count() for m in range(1<<W)]
+    if not any(rows): return 0
+    eff,pop,order=_tables(W)
     best=None
-    order=sorted(range(1<<W), key=pop.__getitem__)
     for first in order:
         if best is not None and pop[first]>=best: break  # order is popcount-ascending: later masks are no better
         total=pop[first]
