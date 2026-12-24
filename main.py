@@ -23,12 +23,13 @@ def solve(b,H,W):
     if not any(rows): return 0
     eff,pop,order=_tables(W)
     best=None
+    if H==1:
+        for first in order:
+            if rows[0]^eff[first]==0: return pop[first]
+        return -1
     for first in order:
         if best is not None and pop[first]>=best: break  # order is popcount-ascending: later masks are no better
         total=pop[first]
-        if H==1:
-            if rows[0]^eff[first]==0 and (best is None or total<best):best=total
-            continue
         # Chase without copying rows: press[r] = rows[r-1] ^ eff[press[r-1]]
         # ^ press[r-2] (press[-1]=0). First chase step (r=1) has no press[-1]
         # term, so it is unrolled out of the loop. Final row must clear after
