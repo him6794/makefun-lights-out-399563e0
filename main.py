@@ -22,19 +22,25 @@ def solve(b,H,W):
         if H==1:
             if rows[0]^eff[first]==0 and (best is None or total<best):best=total
             continue
-        # Chase without copying rows.
-        # press[r] = rows[r-1] ^ eff[press[r-1]] ^ press[r-2] (press[-1]=0).
-        # Final row must clear after eff[press[H-1]]: rows[H-1]^eff[press[H-1]]^press[H-2]==0.
-        press_prev2=0; press_prev1=first
-        for r in range(1,H):
-            state=rows[r-1]^eff[press_prev1]
-            if r>=2: state^=press_prev2
+        # Chase without copying rows: press[r] = rows[r-1] ^ eff[press[r-1]]
+        # ^ press[r-2] (press[-1]=0). First chase step (r=1) has no press[-1]
+        # term, so it is unrolled out of the loop. Final row must clear after
+        # eff[press[H-1]]: rows[H-1]^eff[press[H-1]]^press[H-2]==0.
+        state=rows[0]^eff[first]  # press[1]
+        total+=pop[state]
+        if best is not None and total>=best: continue
+        if H==2:
+            if rows[1]^eff[state]^first==0 and (best is None or total<best): best=total
+            continue
+        prev2=first; prev1=state
+        for r in range(2,H):
+            state=rows[r-1]^eff[prev1]^prev2
             total+=pop[state]
             if best is not None and total>=best: break
             if r==H-1:
-                if rows[H-1]^eff[state]^press_prev1==0 and (best is None or total<best): best=total
+                if rows[H-1]^eff[state]^prev1==0 and (best is None or total<best): best=total
                 break
-            press_prev2, press_prev1=press_prev1, state
+            prev2, prev1=prev1, state
     return -1 if best is None else best
 os.makedirs(O,exist_ok=True)
 for f in sorted(os.listdir(I)):
