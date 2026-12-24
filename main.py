@@ -64,6 +64,7 @@ def _solve_gauss(b,H,W):
             if c+1<W: m|=1<<(r*W+c+1)
             masks.append(m); rhs.append(b[r][c])
     pivots={}  # col -> row index (after elimination, rows are in pivot order)
+    nm=len(masks)
     r=0
     for col in range(n):
         cb=1<<col
@@ -75,11 +76,11 @@ def _solve_gauss(b,H,W):
         rhs[r], rhs[sel]=rhs[sel], rhs[r]
         pivots[col]=r
         prow=masks[r]; prhs=rhs[r]
-        for i in range(len(masks)):
+        for i in range(nm):
             if i!=r and (masks[i]&cb):
                 masks[i]^=prow; rhs[i]^=prhs
         r+=1
-        if r==len(masks): break
+        if r==nm: break
     for m, v in zip(masks, rhs):
         if m==0 and v: return -1
     free=[c for c in range(n) if c not in pivots]
