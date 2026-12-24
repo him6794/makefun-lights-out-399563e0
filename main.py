@@ -54,7 +54,7 @@ def _solve_gauss(b,H,W):
     n=H*W
     # Equation per cell: parity of presses on its cross == board bit.
     # Variable index: r*W+c. Gauss-Jordan over GF(2) with Python int masks.
-    rows=[]
+    masks=[]; rhs=[]
     for r in range(H):
         for c in range(W):
             m=1<<(r*W+c)
@@ -62,41 +62,38 @@ def _solve_gauss(b,H,W):
             if r+1<H: m|=1<<((r+1)*W+c)
             if c>0: m|=1<<(r*W+c-1)
             if c+1<W: m|=1<<(r*W+c+1)
-            rows.append([m, b[r][c]])
-    pivots={}  # col -> row index in `rows` (after elimination, rows are in pivot order)
+            masks.append(m); rhs.append(b[r][c])
+    pivots={}  # col -> row index (after elimination, rows are in pivot order)
     r=0
     for col in range(n):
         cb=1<<col
-        # find a row >= r with bit col set
         sel=-1
-        for i in range(r, len(rows)):
-            if rows[i][0]&cb: sel=i; break
+        for i in range(r, len(masks)):
+            if masks[i]&cb: sel=i; break
         if sel<0: continue
-        rows[r], rows[sel]=rows[sel], rows[r]
+        masks[r], masks[sel]=masks[sel], masks[r]
+        rhs[r], rhs[sel]=rhs[sel], rhs[r]
         pivots[col]=r
-        prow=rows[r]
-        for i in range(len(rows)):
-            if i!=r and (rows[i][0]&cb):
-                rows[i][0]^=prow[0]; rows[i][1]^=prow[1]
+        prow=masks[r]; prhs=rhs[r]
+        for i in range(len(masks)):
+            if i!=r and (masks[i]&cb):
+                masks[i]^=prow; rhs[i]^=prhs
         r+=1
-        if r==len(rows): break
-    for mask, rhs in rows:
-        if mask==0 and rhs: return -1
+        if r==len(masks): break
+    for m, v in zip(masks, rhs):
+        if m==0 and v: return -1
     free=[c for c in range(n) if c not in pivots]
-    # Particular solution: free vars = 0, pivot var = row rhs.
     part=0
     for col, ri in pivots.items():
-        if rows[ri][1]: part|=1<<col
+        if rhs[ri]: part|=1<<col
     best=part.bit_count()
     if not free: return best
-    # Basis vector per free var: f=1, pivot vars = row mask bit for f.
     basis=[]
     for f in free:
         vec=1<<f; fb=1<<f
         for col, ri in pivots.items():
-            if rows[ri][0]&fb: vec|=1<<col
+            if masks[ri]&fb: vec|=1<<col
         basis.append(vec)
-    # Enumerate nullspace combos (2^len(free)); d is small for these boards.
     for combo in range(1, 1<<len(basis)):
         v=part; k=0; cc=combo
         while cc:
