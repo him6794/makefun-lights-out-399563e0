@@ -17,7 +17,7 @@ def solve(b,H,W):
     best=None
     order=sorted(range(1<<W), key=pop.__getitem__)
     for first in order:
-        if best is not None and pop[first]>=best: continue
+        if best is not None and pop[first]>=best: break  # order is popcount-ascending: later masks are no better
         total=pop[first]
         if H==1:
             if rows[0]^eff[first]==0 and (best is None or total<best):best=total
