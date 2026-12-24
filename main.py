@@ -92,9 +92,9 @@ def _solve_gauss(b,H,W):
     # Basis vector per free var: f=1, pivot vars = row mask bit for f.
     basis=[]
     for f in free:
-        vec=1<<f
+        vec=1<<f; fb=1<<f
         for col, ri in pivots.items():
-            if rows[ri][0]&(1<<f): vec|=1<<col
+            if rows[ri][0]&fb: vec|=1<<col
         basis.append(vec)
     # Enumerate nullspace combos (2^len(free)); d is small for these boards.
     for combo in range(1, 1<<len(basis)):
