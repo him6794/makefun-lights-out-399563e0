@@ -87,8 +87,7 @@ def _solve_gauss(b,H,W):
     free=[c for c in range(n) if c not in pivots]
     # Particular solution with free vars = 0, back-substitute in reverse pivot order.
     part=0
-    for col in sorted(pivots, reverse=True):
-        ri=pivots[col]
+    for col, ri in reversed(pivots.items()):
         if rhs[ri] ^ ((masks[ri] & part).bit_count() & 1):
             part|=1<<col
     best=part.bit_count()
@@ -96,8 +95,7 @@ def _solve_gauss(b,H,W):
     basis=[]
     for f in free:
         vec=1<<f; fb=1<<f
-        for col in sorted(pivots, reverse=True):
-            ri=pivots[col]
+        for col, ri in reversed(pivots.items()):
             if (1 if masks[ri]&fb else 0) ^ (((masks[ri] & vec) & ~fb).bit_count() & 1):
                 vec|=1<<col
         basis.append(vec)
