@@ -11,18 +11,23 @@ def solve(b,H,W):
             if v:m|=1<<j
         rows.append(m)
     full=(1<<W)-1
+    # Precompute row-toggle effect and popcount for every first-row mask.
+    eff=[(m^(m<<1)^(m>>1))&full for m in range(1<<W)]
+    pop=[m.bit_count() for m in range(1<<W)]
     best=None
-    for first in range(1<<W):
+    order=sorted(range(1<<W), key=pop.__getitem__)
+    for first in order:
+        if best is not None and pop[first]>=best: continue
         st=rows[:]
-        st[0]^=(first^(first<<1)^(first>>1))&full
+        st[0]^=eff[first]
         if H>1:st[1]^=first
-        total=bin(first).count('1')
+        total=pop[first]
         for r in range(1,H):
             p=st[r-1]
             if p:
-                st[r]^=(p^(p<<1)^(p>>1))&full
+                st[r]^=eff[p]
                 if r+1<H:st[r+1]^=p
-                total+=bin(p).count('1')
+                total+=pop[p]
                 if best is not None and total>=best:break
         else:
             if st[H-1]==0 and (best is None or total<best):best=total
